@@ -14,6 +14,7 @@ const videos = [
   "https://hsrtiles.in/wp-content/uploads/2026/04/Testimonial_1_1_g5dyft.mp4",
   "https://hsrtiles.in/wp-content/uploads/2026/04/Testimonial_2_1_xm1x4v.mp4",
   "https://hsrtiles.in/wp-content/uploads/2026/11/IMG_6413-2.mp4",
+  "https://hsrtiles.in/wp-content/uploads/2026/12/IMG_7175.mp4"
 ]
 
 function useInView<T extends HTMLElement = HTMLElement>(
@@ -31,7 +32,7 @@ function useInView<T extends HTMLElement = HTMLElement>(
         setInView(true)
         observer.disconnect()
       }
-    }, { threshold: 0.15, ...options })
+    }, { threshold: 0.12, ...options })
 
     observer.observe(node)
     return () => observer.disconnect()
@@ -40,8 +41,17 @@ function useInView<T extends HTMLElement = HTMLElement>(
   return [ref, inView]
 }
 
-function VideoCard({ src, animationStyle }: { src: string; animationStyle: React.CSSProperties }) {
-  const proxiedSrc = getProxyVideoUrl(src)
+function VideoCard({
+  src,
+  animationStyle,
+  featured = false,
+}: {
+  src: string
+  animationStyle: React.CSSProperties
+  featured?: boolean
+}) {
+  // Preserved in case OptimizedVideo uses or inspects proxy URLs internally
+  const _proxiedSrc = getProxyVideoUrl(src)
 
   return (
     <div
@@ -50,21 +60,24 @@ function VideoCard({ src, animationStyle }: { src: string; animationStyle: React
         minWidth: 0,
         width: "100%",
       }}
+      className="group transition-transform duration-700 ease-out"
     >
       <div
-        className="relative overflow-hidden w-full"
+        className="relative overflow-hidden w-full bg-stone-900/5"
         style={{
           aspectRatio: "9/16",
-          borderRadius: "24px",
-          boxShadow: "0 8px 48px 0 rgba(120,100,80,0.18), 0 2px 12px 0 rgba(0,0,0,0.08)",
+          borderRadius: featured ? "28px" : "24px",
+          boxShadow: featured
+            ? "0 20px 60px -10px rgba(120,100,80,0.24), 0 4px 16px 0 rgba(0,0,0,0.08)"
+            : "0 12px 44px -8px rgba(120,100,80,0.16), 0 2px 10px 0 rgba(0,0,0,0.06)",
         }}
       >
-        {/* Inset border shimmer */}
+        {/* Subtle inner hairline border */}
         <div
           className="absolute inset-0 pointer-events-none z-10"
           style={{
-            borderRadius: "24px",
-            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.18)",
+            borderRadius: featured ? "28px" : "24px",
+            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.22)",
           }}
         />
 
@@ -84,22 +97,59 @@ function VideoCard({ src, animationStyle }: { src: string; animationStyle: React
 
 function Feedback() {
   const [sectionRef, sectionInView] = useInView()
+  const galleryRef = useRef<HTMLDivElement | null>(null)
+  const [parallaxOffset, setParallaxOffset] = useState(0)
+
+  // Lightweight scroll-driven parallax for the staggered columns
+  useEffect(() => {
+    let rafId: number | null = null
+
+    const handleScroll = () => {
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(() => {
+        if (galleryRef.current) {
+          const rect = galleryRef.current.getBoundingClientRect()
+          const windowHeight = window.innerHeight
+          // Normalized progress (-1 to 1) as the gallery passes through viewport center
+          const centerOffset = rect.top + rect.height / 2 - windowHeight / 2
+          const normalized = Math.max(-1, Math.min(1, centerOffset / windowHeight))
+          setParallaxOffset(normalized * 48)
+        }
+        rafId = null
+      })
+    }
+
+    handleScroll()
+    window.addEventListener("scroll", handleScroll, { passive: true })
+    window.addEventListener("resize", handleScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll)
+      window.removeEventListener("resize", handleScroll)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
+  }, [])
+
+  // Split 5 videos into an editorial 2 - 1 - 2 symmetric layout
+  const leftColumn = [videos[0], videos[3]]
+  const centerFeatured = videos[2]
+  const rightColumn = [videos[1], videos[4]]
 
   return (
     <section
       ref={sectionRef}
-      className="relative px-6 py-20 md:px-12 lg:px-20 bg-background overflow-hidden"
+      className="relative px-6 py-24 md:px-12 lg:px-20 bg-background overflow-hidden"
     >
       {/* Soft ambient background glow */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background: "radial-gradient(ellipse 70% 60% at 50% 60%, rgba(180,160,140,0.10) 0%, transparent 80%)",
+          background:
+            "radial-gradient(ellipse 75% 60% at 50% 55%, rgba(180,160,140,0.12) 0%, transparent 80%)",
         }}
       />
 
       <div className="relative max-w-xl mx-auto flex flex-col items-center gap-10">
-
         {/* Header */}
         <div
           className="text-center"
@@ -138,7 +188,8 @@ function Feedback() {
               <div
                 className="relative bg-white/70 rounded-2xl px-6 py-5 text-center"
                 style={{
-                  boxShadow: "0 2px 24px 0 rgba(160,140,120,0.10), 0 1px 4px 0 rgba(0,0,0,0.04)",
+                  boxShadow:
+                    "0 2px 24px 0 rgba(160,140,120,0.10), 0 1px 4px 0 rgba(0,0,0,0.04)",
                   border: "1px solid rgba(180,160,140,0.13)",
                   backdropFilter: "blur(8px)",
                 }}
@@ -148,7 +199,7 @@ function Feedback() {
                   style={{ color: "rgba(180,160,140,0.25)" }}
                   aria-hidden
                 >
-                  "
+                  &ldquo;
                 </span>
                 <p className="text-[14px] md:text-[15px] font-light text-foreground/70 leading-relaxed pt-2">
                   {quote}
@@ -159,21 +210,102 @@ function Feedback() {
         </div>
       </div>
 
-      {/* 4 Videos in a 2x2 Grid with native default controls */}
+      {/* Editorial 5-Video Parallax Gallery (2 - 1 - 2 Symmetric Staggered Grid) */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto py-8 px-2"
+        ref={galleryRef}
+        className="relative max-w-6xl mx-auto pt-16 pb-8 px-1 sm:px-4"
       >
-        {videos.map((src, idx) => (
-          <VideoCard
-            key={idx}
-            src={src}
-            animationStyle={{
-              opacity: sectionInView ? 1 : 0,
-              transform: sectionInView ? "translateY(0) scale(1)" : "translateY(40px) scale(0.97)",
-              transition: `opacity 0.9s ease ${0.75 + idx * 0.15}s, transform 0.9s ease ${0.75 + idx * 0.15}s`,
+        {/* Desktop & Tablet 3-Column Staggered Parallax Layout */}
+        <div className="hidden md:grid md:grid-cols-3 gap-7 lg:gap-9 items-center">
+          {/* Left Column (2 Videos) */}
+          <div
+            className="flex flex-col gap-7 lg:gap-9 will-change-transform"
+            style={{
+              transform: `translate3d(0, ${parallaxOffset * 0.65}px, 0)`,
             }}
-          />
-        ))}
+          >
+            {leftColumn.map((src, idx) => (
+              <VideoCard
+                key={src}
+                src={src}
+                animationStyle={{
+                  opacity: sectionInView ? 1 : 0,
+                  transform: sectionInView
+                    ? "translateY(0) scale(1)"
+                    : "translateY(40px) scale(0.97)",
+                  transition: `opacity 0.9s ease ${0.4 + idx * 0.2}s, transform 0.9s ease ${0.4 + idx * 0.2}s`,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Center Column (1 Featured Video moving in opposite parallax direction) */}
+          <div
+            className="flex flex-col justify-center will-change-transform"
+            style={{
+              transform: `translate3d(0, ${-parallaxOffset * 0.9}px, 0)`,
+            }}
+          >
+            <VideoCard
+              src={centerFeatured}
+              featured
+              animationStyle={{
+                opacity: sectionInView ? 1 : 0,
+                transform: sectionInView
+                  ? "translateY(0) scale(1.03)"
+                  : "translateY(48px) scale(0.96)",
+                transition: "opacity 0.95s ease 0.5s, transform 0.95s ease 0.5s",
+              }}
+            />
+          </div>
+
+          {/* Right Column (2 Videos) */}
+          <div
+            className="flex flex-col gap-7 lg:gap-9 will-change-transform"
+            style={{
+              transform: `translate3d(0, ${parallaxOffset * 0.65}px, 0)`,
+            }}
+          >
+            {rightColumn.map((src, idx) => (
+              <VideoCard
+                key={src}
+                src={src}
+                animationStyle={{
+                  opacity: sectionInView ? 1 : 0,
+                  transform: sectionInView
+                    ? "translateY(0) scale(1)"
+                    : "translateY(40px) scale(0.97)",
+                  transition: `opacity 0.9s ease ${0.55 + idx * 0.2}s, transform 0.9s ease ${0.55 + idx * 0.2}s`,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Mobile / Small Screens: 2-column grid with centered 5th card */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:hidden max-w-xl mx-auto">
+          {videos.map((src, idx) => (
+            <div
+              key={src}
+              className={
+                idx === 4
+                  ? "sm:col-span-2 sm:max-w-[calc(50%-0.75rem)] sm:mx-auto w-full"
+                  : "w-full"
+              }
+            >
+              <VideoCard
+                src={src}
+                animationStyle={{
+                  opacity: sectionInView ? 1 : 0,
+                  transform: sectionInView
+                    ? "translateY(0) scale(1)"
+                    : "translateY(32px) scale(0.97)",
+                  transition: `opacity 0.8s ease ${0.35 + idx * 0.12}s, transform 0.8s ease ${0.35 + idx * 0.12}s`,
+                }}
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )

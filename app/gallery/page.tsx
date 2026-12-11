@@ -117,6 +117,13 @@ const ALL_GALLERY_ITEMS: MediaItem[] = [
     label: "Festive Vibes",
     orientation: "portrait",
   },
+   {
+    type: "video",
+    src: "https://hsrtiles.in/wp-content/uploads/2026/12/final.mp4",
+    label: "Festive Vibes",
+    orientation: "portrait",
+  },
+
 ]
 
 // ─────────────────────────────────────────────────────────────────────────────
